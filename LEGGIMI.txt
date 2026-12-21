@@ -1,0 +1,51 @@
+OPERAZIONE JAMMER - COME METTERE L'APP ONLINE (GRATIS)
+
+Questa cartella contiene l'app pronta: index.html, manifest.webmanifest,
+sw.js e le tre icone. Vanno caricati TUTTI, nella stessa cartella.
+
+Perche' serve: da un indirizzo https:// l'NFC, la fotocamera e la memoria
+dei dati funzionano sempre, e Chrome permette di installare l'app con la
+sua icona. L'indirizzo e' pubblico ma NON contiene segreti: codice finale,
+posizione e mappa stanno solo nei file che mandi tu (Team Leader,
+Giocatori, Difensori).
+
+OPZIONE A - GitHub Pages (stabile)
+1. Crea un account su github.com e un nuovo repository PUBBLICO (es. "jammer").
+2. "Add file" > "Upload files": trascina tutti i file di questa cartella
+   e conferma ("Commit changes").
+3. Settings > Pages: Source "Deploy from a branch", branch "main", cartella "/ (root)", Save.
+4. Dopo circa un minuto l'indirizzo e':
+   https://TUO-NOME.github.io/jammer/
+   Mandalo a tutti: e' il link dell'app.
+
+OPZIONE B - Netlify (piu' rapida)
+1. Vai su app.netlify.com/drop e trascina la cartella.
+2. Crea un account gratuito per tenere il sito attivo (senza, viene cancellato).
+3. Copia l'indirizzo https:// che ti assegna.
+
+COME SI USA (CON I LINK PER RUOLO)
+- Tu (Game Master): apri il link dell'app in Chrome, imposta i PIN e prepara
+  la partita in Configurazione.
+- In Configurazione > "Gioco condiviso online" tocca:
+    "Link per i giocatori", "Link per i difensori", "Link per il Team Leader".
+  Ogni link si copia (o si condivide) e lo mandi su WhatsApp/Telegram.
+- Chi apre il link in Chrome diventa subito Giocatore, Difensore o Team
+  Leader di quella partita. Non c'e' niente da scaricare o importare.
+- Il link del Team Leader contiene codice finale e posizione: mandalo SOLO a lui.
+  Se hai caricato la mappa del campo, l'app la invia cifrata ai server: il TL
+  la riceve da solo aprendo il link (con internet). Sulla home del TL compare
+  "Mappa: mappa del campo ricevuta".
+- Il Team Leader avvia la missione: parte su tutti i telefoni collegati.
+- Se cambi le impostazioni, rimanda i link.
+- In alternativa ai link restano i file ("Crea file per...") da importare con
+  "Importa file partita".
+- Per tornare normale: "Esci dal file importato".
+
+INSTALLARE L'APP CON L'ICONA
+Chrome > menu (tre puntini) > "Installa app" (o "Aggiungi a schermata Home").
+Dopo la prima apertura online funziona anche senza internet (la partita online
+invece richiede internet: usa i server MQTT pubblici EMQX, HiveMQ e Mosquitto).
+
+AGGIORNARE L'APP
+Ricarica i file nuovi sullo stesso sito. Chiudi e riapri l'app due volte per
+ricevere la versione nuova. Poi ricrea i file di partita.
