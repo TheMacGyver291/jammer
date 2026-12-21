@@ -32,7 +32,7 @@ body{
 </style>
 </head>
 <style>
-#s-set:not(.wen) .wbtn,#s-set:not(.wen) .wsec{display:none!important}
+#s-set:not(.wen) .wbtn,#s-set:not(.wen) .wsec,#s-set.nonfc .nfconly,#s-set.nonfc .wbtn,#s-set.nonfc .wsec{display:none!important}
 @media (orientation:landscape){
 html body.fit #s-mis{display:grid;grid-template-columns:minmax(0,var(--c1,1.45fr)) minmax(0,1.75fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(6px,1.6vh,16px) clamp(8px,1.4vw,20px);height:100%;align-items:stretch}
 html body.fit #s-mis>*{min-height:0;min-width:0}
@@ -71,7 +71,7 @@ html body.fit .panel{padding:clamp(8px,1.6vh,14px)}
 html body.fit #pLog .logh{font-size:clamp(9px,1.7vh,13px)}
 html body.fit #pLog .logh em{display:none}
 }
-body.df #op,body.df #simBox,body.df #nfcChip,body.nr #bAbort,body.nr #bCfg,body.nr #bStart,body.nr #bBoard,body.nr .teamf{display:none!important}
+body.df #op,body.df #simBox,body.df #nfcChip,body.nr #bCfg,body.nr #bStart,body.nr #bBoard,body.nr .teamf{display:none!important}
 body.tl #bCfg{display:none!important}
 </style>
 <style>
@@ -120,8 +120,7 @@ p{margin:0}
 <header class="top">
   <div class="brand"><span class="logo"></span><span>OP//JAMMER</span></div>
   <div class="chips">
-    <button class="chip" id="pauseChip" data-s="ready" type="button" hidden>Pausa</button>
-    <button class="chip" id="stopChip" data-s="blocked" type="button" hidden>Ferma missione</button>
+    <button class="chip" id="stateChip" type="button" hidden aria-label="STATE: tieni premuto 5 secondi per la pausa">STATE</button>
     <span class="chip" id="roleChip" data-s="unsupported"></span>
     <span class="chip" id="codeChip" data-s="on" hidden></span>
     <button class="chip" id="awakeChip" data-s="off" type="button">Schermo: tocca per tenerlo acceso</button>
@@ -176,8 +175,8 @@ input[data-akb]{caret-color:transparent}
     <div class="panel acc brief">
       <div class="label">Briefing</div>
       <p><span class="k">OBIETTIVO</span> Localizzare e neutralizzare <span class="nJ">3</span> jammer.</p>
-      <p><span class="k">PROCEDURA</span> Avvicina il telefono al tag del jammer. Attendi il completamento della disattivazione, poi ripassa lo stesso tag per confermare.</p>
-      <p><span class="k">ATTENZIONE</span> Toccare un altro jammer durante la disattivazione azzera il progresso.</p>
+      <p id="brProc"><span class="k">PROCEDURA</span> Avvicina il telefono al tag del jammer. Attendi il completamento della disattivazione, poi ripassa lo stesso tag per confermare.</p>
+      <p><span class="k">ATTENZIONE</span> Agganciare un altro jammer durante la disattivazione azzera il progresso.</p>
       <p><span class="k">RICOMPENSA</span> Neutralizzati tutti i <span class="nJ">3</span> jammer, il download rivela codice e posizione del dispositivo.</p>
     </div>
   </div>
@@ -225,9 +224,10 @@ textarea{font-size:15px;resize:vertical;min-height:70px}
     <div class="field"><label for="c-dl">Durata del download finale</label><div class="tsel" data-for="c-dl" data-maxm="60"></div><input id="c-dl" type="hidden"><small>Parte quando tutti i jammer sono neutralizzati.</small></div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column;gap:14px">
-    <div class="label">Testo scritto sui tag</div>
+    <div class="label" id="tagLbl">Testo scritto sui tag</div>
+    <div class="chk"><input id="c-nfc" type="checkbox"><label for="c-nfc">Usa i tag NFC. Se lo spegni si gioca solo con QR e codici e ai giocatori l'NFC non viene mai chiesto né mostrato.</label></div>
     <div class="field"><label>Numero di jammer</label><div class="stp"><button class="btn ghost" id="njM" type="button" aria-label="Meno jammer">&minus;</button><b id="nj">3</b><button class="btn ghost" id="njP" type="button" aria-label="Più jammer">+</button></div><small>Da 2 a 12.</small></div>
-    <div class="chk"><input id="c-wen" type="checkbox"><label for="c-wen">Abilita la scrittura dei tag NFC (disattivata finché non la attivi)</label></div>
+    <div class="chk nfconly"><input id="c-wen" type="checkbox"><label for="c-wen">Abilita la scrittura dei tag NFC (disattivata finché non la attivi)</label></div>
     <div class="tagrows" id="tagrows"></div>
     <p class="err" id="c-err" role="alert"></p>
     <small id="c-wmsg" class="wsec" style="color:var(--dim);font-size:12px">Imposta il nome, poi tocca "Scrivi sul tag" e avvicina il tag da assegnare a quel jammer. Funziona solo su Chrome per Android.</small>
@@ -277,7 +277,7 @@ textarea{font-size:15px;resize:vertical;min-height:70px}
   <div class="panel" style="display:flex;flex-direction:column;gap:14px">
     <div class="label">Jammer a codice / QR</div>
     <label class="chk"><input id="c-qr" type="checkbox"> Abilita scansione QR e inserimento codice</label>
-    <small style="color:var(--dim);font-size:12px">Ogni jammer ha un codice segreto. Si legge con la fotocamera da un QR stampato oppure si digita. Funziona insieme ai tag NFC.</small>
+    <small style="color:var(--dim);font-size:12px">Ogni jammer ha un codice segreto. Si legge con la fotocamera da un QR stampato oppure si digita.<span id="qrNfcNote"> Funziona insieme ai tag NFC.</span></small>
     <div id="qrList" class="qrl"></div>
     <button class="btn ghost" id="bQrGen" type="button">Rigenera tutti i codici</button>
     <button class="btn" id="bQrPrint" type="button">Fogli QR da stampare</button>
@@ -391,10 +391,9 @@ body.gl .screen{animation:glj .12s steps(2) 1;text-shadow:2px 0 rgba(255,59,80,.
   </div>
   <div class="side" id="pSide">
     <div class="panel" id="simBox" hidden>
-      <div class="label" style="margin-bottom:10px">Tag simulati (test)</div>
+      <div class="label" style="margin-bottom:10px">Jammer simulati (test)</div>
       <div class="sim" id="simBtns"></div>
     </div>
-    <button class="abort" id="bAbort" type="button" aria-label="Abortisci missione (tieni premuto)">abort</button>
   </div>
 </section>
 
@@ -478,7 +477,7 @@ body.gl .screen{animation:glj .12s steps(2) 1;text-shadow:2px 0 rgba(255,59,80,.
 <div class="modal" id="resume" hidden>
   <div class="panel" role="dialog" aria-modal="true">
     <h2>Schermo riattivato</h2>
-    <p class="msg">Tocca per riprendere la scansione dei tag.</p>
+    <p class="msg" id="resumeTx">Tocca per riprendere.</p>
     <button class="btn primary" id="bResume" type="button">Riprendi</button>
   </div>
 </div>
@@ -557,8 +556,9 @@ body.fit #resWin .pos{font-size:clamp(16px,3.2vh,32px)}
 }
 .abort{align-self:flex-end;background:transparent;border:0;color:var(--dim);opacity:.35;font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;padding:10px 8px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .abort.hold{opacity:1;color:var(--red)}
-#stopChip,#pauseChip{touch-action:none;user-select:none;-webkit-user-select:none}
-#stopChip.hold,#pauseChip.hold{background:linear-gradient(90deg,rgba(255,59,80,.55),rgba(255,59,80,.55)) no-repeat;background-size:0 100%;animation:holdfill 5s linear forwards}
+#stateChip{touch-action:none;user-select:none;-webkit-user-select:none;background:#ffd21a;color:#160f00;border-color:#ffd21a;font-weight:700;letter-spacing:.18em;box-shadow:0 0 12px rgba(255,210,26,.35)}
+#stateChip.hold{background:linear-gradient(90deg,#ff8a00,#ff8a00) no-repeat #ffd21a;background-size:0 100%;animation:holdfill 5s linear forwards}
+#pauseOv .btn{width:auto;min-width:260px}
 @keyframes holdfill{to{background-size:100% 100%}}
 body.fit{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 body.fit #app{height:100%;gap:clamp(6px,1.4vh,14px)}
@@ -708,7 +708,7 @@ body.alarm{animation:alarmb .3s steps(2) 5}
     <div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="expSave" type="button" style="flex:1">Salva immagine</button><button class="btn" id="expShare" type="button" style="flex:1">Condividi</button><button class="btn ghost" id="expClose" type="button" style="flex:1">Chiudi</button></div>
   </div>
 </div>
-<div id="pauseOv" hidden><h1>PAUSA</h1><p id="pauseTx">In attesa di ripresa da parte del Game Master</p><button class="btn primary" id="bResumeGm" type="button" hidden style="min-width:220px">Riprendi la partita</button></div>
+<div id="pauseOv" hidden><h1>PAUSA</h1><p id="pauseTx">In attesa di ripresa da parte del Game Master o del Team Leader</p><button class="btn primary" id="bResumeGm" type="button" hidden>Riprendi la partita</button><button class="btn danger" id="bAbortGm" type="button" hidden>Annulla la partita</button></div>
 <div id="akb" hidden></div>
 <div class="modal" id="scan" hidden>
   <div class="panel scp" role="dialog" aria-modal="true">
@@ -3044,7 +3044,7 @@ var ls={
 };
 
 /* ---------- configurazione ---------- */
-var DEF={gameSec:1800,disarmSec:60,cooldownSec:30,dlSec:45,nJ:3,netOn:false,netCode:'',netSrv:'',netRole:'gm',locked:false,pins:{},jpts:[],expJ:false,penSec:30,bonusSec:0,decoyN:0,dtags:[],dqr:[],team:'',mapPt:null,qrOn:false,qr:[],tags:['01','02','03'],code:'4817',pos:'Settore Delta, edificio 3, piano terra, dietro la cisterna',sim:false,vol:80};
+var DEF={nfcOn:true,gameSec:1800,disarmSec:60,cooldownSec:30,dlSec:45,nJ:3,netOn:false,netCode:'',netSrv:'',netRole:'gm',locked:false,pins:{},jpts:[],expJ:false,penSec:30,bonusSec:0,decoyN:0,dtags:[],dqr:[],team:'',mapPt:null,qrOn:false,qr:[],tags:['01','02','03'],code:'4817',pos:'Settore Delta, edificio 3, piano terra, dietro la cisterna',sim:false,vol:80};
 var QA='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 function genCode(used){
   var c,i,a;
@@ -3092,6 +3092,7 @@ function loadCfg(){
   c.tags=c.tags.slice(0,c.nJ);
   for(var q=c.tags.length;q<c.nJ;q++)c.tags.push(defTag(q,c.tags));
   ensureQr(c);
+  c.nfcOn=c.nfcOn!==false;if(!c.nfcOn)c.qrOn=true;
   return c;
 }
 var cfg=loadCfg();
@@ -3365,7 +3366,7 @@ document.addEventListener('visibilitychange',function(){
   keepAwake();
   if((running()&&M.phase==='jammers')||nfc.state==='on')startNfc();
   setTimeout(function(){
-    if(running()&&((M.phase==='jammers'&&role()!=='df'&&nfc.state!=='on'&&nfc.state!=='unsupported')||!awakeOk()))$('resume').hidden=false;
+    if(running()&&((M.phase==='jammers'&&nfcUse()&&nfc.state!=='on'&&nfc.state!=='unsupported')||!awakeOk())){$('resumeTx').textContent=nfcUse()?'Tocca per riprendere la scansione dei tag.':'Tocca per riprendere.';$('resume').hidden=false}
   },900);
 });
 function tryFs(){
@@ -3384,8 +3385,10 @@ function gesture(e){
   var tg=e&&e.target&&e.target.closest?e.target.closest('#mImp,#bImport,#bUnimport,input[type=file],#bPackTl,#bPackPl,#bPackDf,#shPng,#shShare,#expSave,#expShare,#bLinkTl,#bLinkPl,#bLinkDf,#bLinkShare'):null;
   /* prima l'NFC (il permesso va chiesto dentro il tocco), poi lo schermo intero */
   var nf=false;
-  if(nfc.state==='off'&&!nfc.tried){nfc.tried=true;nf=true;startNfc()}
-  else if((nfc.state==='blocked'||nfc.state==='error')&&Date.now()-nfc.lastTry>2000){nf=true;startNfc()}
+  if(nfcUse()){
+    if(nfc.state==='off'&&!nfc.tried){nfc.tried=true;nf=true;startNfc()}
+    else if((nfc.state==='blocked'||nfc.state==='error')&&Date.now()-nfc.lastTry>2000){nf=true;startNfc()}
+  }
   if(!tg&&!nf)tryFs();
 }
 document.addEventListener('click',gesture,true);
@@ -3397,9 +3400,10 @@ $('bResume').addEventListener('click',function(){
 });
 
 /* ---------- NFC ---------- */
+function nfcUse(){var c=(M&&M.c)||cfg;return c.nfcOn!==false&&role()!=='df'}
 var nfc={state:'off',ctrl:null,last:'',lastT:0,tried:false,lastTry:0};
 var NFC_TXT={off:'NFC spento',on:'NFC attivo',unsupported:'NFC non disponibile',blocked:'NFC bloccato · tocca',error:'NFC errore · tocca'};
-function nfcSet(s){nfc.state=s;var c=$('nfcChip');c.dataset.s=s;c.textContent=NFC_TXT[s]||s;renderSim()}
+function nfcSet(s){nfc.state=s;var c=$('nfcChip');c.dataset.s=s;c.textContent=NFC_TXT[s]||s;c.hidden=!nfcUse();renderSim()}
 function textFrom(msg){
   var recs=msg&&msg.records?msg.records:[];
   for(var i=0;i<recs.length;i++){
@@ -3430,6 +3434,7 @@ function stopNfc(){
 }
 function startNfc(){
   if(role()==='df'){nfcSet('unsupported');return Promise.resolve()}
+  if(!nfcUse()){try{if(nfc.ctrl)nfc.ctrl.abort()}catch(e){}nfc.ctrl=null;nfcSet('off');return Promise.resolve()}
   nfc.lastTry=Date.now();
   if(!('NDEFReader' in window)){nfcSet('unsupported');return Promise.resolve()}
   stopNfc();
@@ -3599,7 +3604,7 @@ function netChip(st){
   if(st==='on'&&net.on&&!net.hi){net.hi=1;setTimeout(function(){if(window.cfgPush)window.cfgPush()},1500);netHi();setTimeout(clockQ,1200);net.hit=setInterval(function(){netHi();clockQ()},600000)}
   netInfo();
 }
-var CFGK=['gameSec','disarmSec','cooldownSec','dlSec','nJ','tags','penSec','bonusSec','decoyN','dtags','dqr','qrOn','qr','expJ','jpts','mapPt','code','pos'];
+var CFGK=['nfcOn','gameSec','disarmSec','cooldownSec','dlSec','nJ','tags','penSec','bonusSec','decoyN','dtags','dqr','qrOn','qr','expJ','jpts','mapPt','code','pos'];
 window.cfgPush=function(){
   if(!net.on||role()!=='gm'||!TR.cfgPub)return;
   var c={};CFGK.forEach(function(k){c[k]=cfg[k]});
@@ -3713,7 +3718,7 @@ function netRecv(str,srv){
   }else if(ev.t==='resume'){
     if(!M.paused){/* pausa persa: nulla da fare */}else pauseOff(ev.d);
   }else if(ev.t==='abort'){
-    if(M.phase==='jammers'||M.phase==='download'){M.aborted=1;M.failWhy='Missione abortita da un altro terminale.';finish('failed',now)}
+    if(M.phase==='jammers'||M.phase==='download'){M.aborted=1;M.failWhy='Partita annullata dal Game Master.';finish('failed',now)}
   }
   saveM();ui();
 }
@@ -3862,7 +3867,7 @@ function doResume(){
   if(pauseOff(d)){netSend({t:'resume',d:d});ui()}
 }
 (function(){
-  var pc=$('pauseChip'),t=null,txt='Pausa';
+  var pc=$('stateChip'),t=null,txt='STATE';
   function st(e){if(e&&e.cancelable)e.preventDefault();clearTimeout(t);pc.classList.add('hold');pc.textContent='Tieni premuto 5 s…';t=setTimeout(function(){t=null;en();doPause()},5000)}
   function en(){if(t){clearTimeout(t);t=null}pc.classList.remove('hold');pc.textContent=txt}
   pc.addEventListener('pointerdown',st);
@@ -3870,7 +3875,12 @@ function doResume(){
   pc.addEventListener('contextmenu',function(e){e.preventDefault()});
 })();
 $('bResumeGm').addEventListener('click',function(){
-  askPw('Riprendere la partita','Inserisci il PIN del Game Master.',false,'gm').then(function(ok){if(ok)doResume()});
+  if(!isTl())return;
+  askPw('Riprendere la partita','Inserisci il PIN del Game Master o del Team Leader.',false,'tl').then(function(ok){if(ok)doResume()});
+});
+$('bAbortGm').addEventListener('click',function(){
+  if(role()!=='gm')return;
+  abortAsk();
 });
 function tick(){
   if(!M)return;
@@ -3912,6 +3922,7 @@ function codeUi(){
 }
 function renderHomeSum(){
   codeUi();
+  $('brProc').innerHTML='<span class="k">PROCEDURA</span> '+(nfcUse()?'Avvicina il telefono al tag del jammer. Attendi il completamento della disattivazione, poi ripassa lo stesso tag per confermare.':'Scansiona il QR del jammer oppure scrivi il suo codice. Attendi il completamento della disattivazione, poi aggancia di nuovo lo stesso jammer per confermare.');
   if(document.activeElement!==$('c-team'))$('c-team').value=cfg.team||'';
   $('homeSum').innerHTML=
     '<div><span class="label">Jammer</span><b>'+cfg.tags.length+'</b></div>'+
@@ -3925,6 +3936,7 @@ function renderHomeSum(){
     return;
   }
   if(mapNet.st){$('homeNfc').textContent='Mappa: '+mapNet.st;return}
+  if(!nfcUse()){$('homeNfc').textContent='Aggancio dei jammer con QR (fotocamera) o scrivendo il codice.';return}
   $('homeNfc').textContent=!('NDEFReader' in window)?'NFC non disponibile in questo browser: usa Chrome su Android oppure attiva i QR/codici nelle impostazioni.':(inFrame?'Pagina in riquadro isolato: Chrome potrebbe bloccare l\'NFC. Se la scritta NFC resta rossa, apri il file HTML direttamente in Chrome.':'Lettore NFC del browser disponibile.');
 }
 var jSig='',logN=-1,simSig='';
@@ -3971,7 +3983,7 @@ function renderLog(){
 var CHAT=[
   function(l){return 'DISTURBO RF '+Math.round(l/jamN()*100)+'%: CANALI SATURI'},
   function(){return 'SCANSIONE BANDA 2.4GHz: '+(-30-Math.floor(Math.random()*45))+' dBm'},
-  function(){return 'RICERCA TAG NFC: NESSUN SEGNALE CERTO'},
+  function(){return nfcUse()?'RICERCA TAG NFC: NESSUN SEGNALE CERTO':'RICERCA SEGNALE ECM: NESSUN AGGANCIO CERTO'},
   function(l){return 'EMETTITORI ATTIVI '+l+'/'+jamN()+': PORTATA STIMATA '+(40+Math.floor(Math.random()*90))+' m'},
   function(){return 'LINK SAT-07 INSTABILE: PERDITA PACCHETTI '+(5+Math.floor(Math.random()*40))+'%'},
   function(){return 'TRIANGOLAZIONE: ERRORE DI '+(8+Math.floor(Math.random()*40))+' m'}
@@ -3989,7 +4001,7 @@ function renderSim(){
   var k=M.c.tags.join(',');
   if(k!==simSig){
     simSig=k;
-    $('simBtns').innerHTML=M.c.tags.map(function(t,i){return '<button class="btn ghost" type="button" data-i="'+i+'">Tag '+esc(t)+'</button>'}).join('');
+    $('simBtns').innerHTML=M.c.tags.map(function(t,i){return '<button class="btn ghost" type="button" data-i="'+i+'">'+esc(t)+'</button>'}).join('');
   }
 }
 var hexLines=[];
@@ -4002,11 +4014,11 @@ var STAGES=[[.2,'Handshake con il nodo di comando'],[.45,'Bypass crittografia AE
 function ui(){
   var now=Date.now();codeUi();
   var run_=!!(M&&(M.phase==='jammers'||M.phase==='download'));
-  $('stopChip').hidden=!(run_&&isTl());
-  $('pauseChip').hidden=!(run_&&isTl()&&!M.paused);
+  $('stateChip').hidden=!(run_&&isTl()&&!M.paused);
+  $('nfcChip').hidden=!nfcUse();
   $('pauseOv').hidden=!(run_&&M&&M.paused);
-  $('bResumeGm').hidden=role()!=='gm';
-  $('pauseTx').textContent=role()==='gm'?'Partita in pausa. Premi per riprendere.':'In attesa di ripresa da parte del Game Master';
+  $('bResumeGm').hidden=!isTl();$('bAbortGm').hidden=role()!=='gm';
+  $('pauseTx').textContent=isTl()?'Partita in pausa.':'In attesa di ripresa da parte del Game Master o del Team Leader';
   if(!M){
     stopReveal();
     if(net.pendCfg)cfgApply(net.pendCfg);
@@ -4047,7 +4059,7 @@ function ui(){
       op.dataset.m='idle';
       $('opTitle').textContent='Scansione perimetro';
       $('opBar').style.width='0%';$('opPct').textContent='0%';$('opTime').textContent='--:--';
-      $('opMsg').textContent=M.c.qrOn?'In attesa di aggancio: avvicina il terminale o scansiona il QR di un emettitore.':'In attesa di aggancio: avvicina il terminale a un emettitore.';
+      $('opMsg').textContent=!nfcUse()?'In attesa di aggancio: scansiona il QR di un emettitore o scrivi il suo codice.':M.c.qrOn?'In attesa di aggancio: avvicina il terminale o scansiona il QR di un emettitore.':'In attesa di aggancio: avvicina il terminale a un emettitore.';
     }
   }else if(M.phase==='download'){
     show('dl');
@@ -4439,30 +4451,12 @@ $('repClear').addEventListener('click',function(){
 });
 $('c-team').addEventListener('change',function(){cfg.team=this.value.trim().slice(0,24);saveCfg()});
 $('bNew').addEventListener('click',function(){M=null;saveM();view='home';shown='';ui()});
-var holdT=null,ab=$('bAbort');
-function doAbort(){netSend({t:'abort'});M.aborted=1;M.failWhy='Missione abortita dall\'operatore.';finish('failed',Date.now());ui()}
+function doAbort(){netSend({t:'abort'});M.aborted=1;M.failWhy='Partita annullata dal Game Master.';finish('failed',Date.now());ui()}
 function abortAsk(){
-  if(!M||!(M.phase==='jammers'||M.phase==='download'))return;
-  askPw('Abortire la missione',(cfg.pins&&cfg.pins.ab)?'Inserisci il codice di interruzione.':'Inserisci il PIN per interrompere.',false,'ab').then(function(ok){if(ok&&M&&(M.phase==='jammers'||M.phase==='download'))doAbort()});
+  if(role()!=='gm'||!M||!(M.phase==='jammers'||M.phase==='download'))return;
+  var ab=!!(cfg.pins&&cfg.pins.ab);
+  askPw('Annullare la partita',ab?'Inserisci il codice di interruzione.':'Inserisci il PIN del Game Master.',false,ab?'ab':'gm').then(function(ok){if(ok&&M&&(M.phase==='jammers'||M.phase==='download'))doAbort()});
 }
-(function(){
-  var sc=$('stopChip'),t=null,txt='Ferma missione';
-  function st(e){if(e&&e.cancelable)e.preventDefault();clearTimeout(t);sc.classList.add('hold');sc.textContent='Tieni premuto 5 s…';t=setTimeout(function(){t=null;en();abortAsk()},5000)}
-  function en(){if(t){clearTimeout(t);t=null}sc.classList.remove('hold');sc.textContent=txt}
-  sc.addEventListener('pointerdown',st);
-  ['pointerup','pointerleave','pointercancel'].forEach(function(n){sc.addEventListener(n,en)});
-  sc.addEventListener('contextmenu',function(e){e.preventDefault()});
-})();
-function holdStart(e){
-  if(e.cancelable)e.preventDefault();
-  clearTimeout(holdT);ab.classList.add('hold');
-  holdT=setTimeout(function(){holdT=null;ab.classList.remove('hold');abortAsk()},5000);
-}
-function holdEnd(){if(holdT){clearTimeout(holdT);holdT=null}ab.classList.remove('hold')}
-ab.addEventListener('pointerdown',holdStart);
-['pointerup','pointerleave','pointercancel'].forEach(function(n){ab.addEventListener(n,holdEnd)});
-ab.addEventListener('contextmenu',function(e){e.preventDefault()});
-ab.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();abortAsk()}});
 $('simBtns').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b||!M)return;
   initAudio();onScan(M.c.tags[+b.dataset.i]);
@@ -4519,7 +4513,14 @@ function fillSet(){
   $('c-vol').value=cfg.vol;updatePwStatus();
   $('c-err').textContent='';
   $('c-wen').checked=false;$('s-set').classList.remove('wen');
+  $('c-nfc').checked=cfg.nfcOn!==false;nfcSetUi();
 }
+function nfcSetUi(){
+  var on=$('c-nfc').checked;$('s-set').classList.toggle('nonfc',!on);
+  if(!on){$('c-wen').checked=false;$('s-set').classList.remove('wen');try{cancelWrite()}catch(e){}$('c-qr').checked=true}
+  $('c-qr').disabled=!on;$('tagLbl').textContent=on?'Testo scritto sui tag':'Nomi dei jammer';$('qrNfcNote').textContent=on?' Funziona insieme ai tag NFC.':' Con l\'NFC spento è l\'unico sistema di aggancio.';
+}
+$('c-nfc').addEventListener('change',function(){nfcSetUi();readSet()});
 $('c-wen').addEventListener('change',function(){var on=$('c-wen').checked;$('s-set').classList.toggle('wen',on);if(!on)cancelWrite()});
 function num(id,min,max,d){var v=parseInt($(id).value,10);if(isNaN(v))v=d;v=Math.min(max,Math.max(min,v));$(id).value=v;return v}
 function readSet(){
@@ -4538,7 +4539,7 @@ function readSet(){
   cfg.pos=$('c-pos').value.trim()||DEF.pos;
   cfg.sim=$('c-sim').checked;
   cfg.vol=num('c-vol',0,100,DEF.vol);setVol();
-  cfg.nJ=cfg.tags.length;cfg.qrOn=$('c-qr').checked;
+  cfg.nfcOn=$('c-nfc').checked;cfg.nJ=cfg.tags.length;cfg.qrOn=$('c-qr').checked||!cfg.nfcOn;nfcSetUi();
   saveCfg();netApply();
 }
 ['c-game','c-dis','c-cd','c-dl','c-pen','c-bon','c-expj','c-net','c-netsrv','c-netcode','c-qr','c-code','c-pos','c-sim','c-vol'].forEach(function(id){
@@ -4865,7 +4866,7 @@ function drawExport(){
     if(cfg.expJ&&cfg.jpts&&cfg.jpts[j]&&have)sub.push(cellOf(cfg.jpts[j]));
     if(sub.length){c.fillStyle='#38e4ff';c.font='bold '+Math.round(rh2*.3)+'px Arial';c.textAlign='right';c.fillText(sub.join(' · '),X+WD,ty);c.textAlign='left'}
   });
-  c.fillStyle='#6f9a80';c.font='20px Arial';c.fillText('Scrivi il codice sul tag o stampa il QR. Le esche non vanno disattivate.',30,H-12);
+  c.fillStyle='#6f9a80';c.font='20px Arial';c.fillText(cfg.nfcOn!==false?'Scrivi il codice sul tag o stampa il QR. Le esche non vanno disattivate.':'Stampa il QR o comunica il codice. Le esche non vanno disattivate.',30,H-12);
 }
 function expBlob(cb){drawExport();$('expCv').toBlob(cb,'image/png')}
 $('bExp').addEventListener('click',function(){readSet();drawExport();$('exp').hidden=false});
