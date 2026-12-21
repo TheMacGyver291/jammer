@@ -188,7 +188,7 @@ input[data-akb]{caret-color:transparent}
     <div class="field teamf"><label for="c-team">Nome squadra</label><input id="c-team" type="text" maxlength="24" autocomplete="off" placeholder="Squadra"></div>
     <button class="btn ghost" id="bBoard" type="button">Classifica</button>
     <button class="btn ghost" id="bCfg" type="button">Configurazione</button>
-    <button class="btn" id="bImport" type="button">Importa file partita</button>
+    <button class="btn" id="bImport" type="button">Importa link o file di partita</button>
     <button class="btn ghost" id="bUnimport" type="button" hidden>Esci dal file importato</button>
     <input id="impFile" type="file" accept=".html,.htm,.json,text/html,application/json,*/*" hidden>
   </div>
@@ -474,6 +474,16 @@ body.gl .screen{animation:glj .12s steps(2) 1;text-shadow:2px 0 rgba(255,59,80,.
     <div class="row"><button class="btn" id="mImp" type="button" hidden>Ho ricevuto un file di partita: importalo</button></div>
   </div>
 </div>
+<div class="modal lock" id="welcome" hidden>
+  <div class="panel wel" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+    <h2 id="wTitle">Benvenuto in Operazione Jammer</h2>
+    <p class="msg" id="wSub">Ti hanno mandato un link o un file di partita? Inseriscilo qui per entrare nel tuo ruolo: giocatore, difensore o Team Leader.</p>
+    <textarea id="wLink" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Incolla qui il link ricevuto su WhatsApp o Telegram"></textarea>
+    <div class="row"><button class="btn ghost" id="wPaste" type="button">Incolla</button><button class="btn primary" id="wGo" type="button">Entra con il link</button></div>
+    <p class="err" id="wErr" role="alert"></p>
+    <div class="row"><button class="btn" id="wFile" type="button">Ho ricevuto un file</button><button class="btn ghost" id="wGm" type="button">Continua come Game Master</button></div>
+  </div>
+</div>
 <div class="modal" id="resume" hidden>
   <div class="panel" role="dialog" aria-modal="true">
     <h2>Schermo riattivato</h2>
@@ -532,6 +542,12 @@ input[type=range]{width:100%;height:36px;accent-color:var(--amber)}
 </style>
 <style>
 .modal.lock{background:var(--bg)}
+.wel{width:min(620px,100%)!important;max-height:96vh;overflow:auto;gap:9px!important}
+.wel textarea{min-height:46px;font-size:14px;padding:8px}
+.wel .btn{min-height:46px;font-size:15px;padding:6px 8px;letter-spacing:.08em}
+.wel h2{margin:0}.wel .err{min-height:0;margin:0}
+#wGm{border-color:var(--amber);color:var(--amber)}
+#welcome{z-index:65}
 #resWin{display:flex;flex-direction:column}
 .rgrid{display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);flex:1;min-height:0}
 .rinfo{display:flex;flex-direction:column;gap:2px}
@@ -3382,7 +3398,7 @@ function gesture(e){
   if(running()&&M.phase==='jammers'&&actx&&actx.state==='running'&&!jam.on)jamStart();
   if(!awakeOk()||!awakeNeeded)keepAwake();
   /* lo schermo intero consuma il permesso del tocco: niente fullscreen sui tasti che aprono la scelta di un file */
-  var tg=e&&e.target&&e.target.closest?e.target.closest('#mImp,#bImport,#bUnimport,input[type=file],#bPackTl,#bPackPl,#bPackDf,#shPng,#shShare,#expSave,#expShare,#bLinkTl,#bLinkPl,#bLinkDf,#bLinkShare'):null;
+  var tg=e&&e.target&&e.target.closest?e.target.closest('#mImp,#bImport,#wFile,#wPaste,#wGo,#wLink,#bUnimport,input[type=file],#bPackTl,#bPackPl,#bPackDf,#shPng,#shShare,#expSave,#expShare,#bLinkTl,#bLinkPl,#bLinkDf,#bLinkShare'):null;
   /* prima l'NFC (il permesso va chiesto dentro il tocco), poi lo schermo intero */
   var nf=false;
   if(nfcUse()){
@@ -4619,7 +4635,7 @@ function mRender(){
 function openModal(title,sub,setup,lock,exact){
   mExact=!!exact;mMode=setup?'setup':'ask';mLock=!!lock;mStep=0;mFirst='';mVal='';
   $('mTitle').textContent=title;$('mSub').textContent=sub||'';$('m-err').textContent='';
-  $('mNo').hidden=!!lock;$('mImp').hidden=!(setup&&mWho==='gm'&&!PRE&&!(cfg.pins&&cfg.pins.gm));
+  $('mNo').hidden=!!lock;$('mImp').hidden=true;
   $('modal').classList.toggle('lock',!!lock);
   $('modal').hidden=false;mRender();
 }
@@ -4691,12 +4707,49 @@ $('mNo').addEventListener('click',function(){closeModal(false)});
 $('bPwSet').addEventListener('click',function(){setupPin('gm','Cambia PIN Game Master','Scegli 4 cifre, poi ripetile.',false)});
 $('bPwSetAb').addEventListener('click',function(){setupPin('ab','Codice di interruzione','Scegli 4 cifre: servono a fermare la partita. Poi ripetile.',false)});
 $('bPwSetTl').addEventListener('click',function(){setupPin('tl','Cambia PIN Team Leader','Scegli 4 cifre, poi ripetile.',false)});
+/* benvenuto: link o file di partita, oppure si continua come Game Master */
+var wRes=null;
+function openWelcome(first){
+  $('wErr').textContent='';$('wLink').value='';
+  $('wGm').textContent=first?'Continua come Game Master':'Chiudi';
+  $('wTitle').textContent=first?'Benvenuto in Operazione Jammer':'Importa link o file di partita';
+  $('welcome').classList.toggle('lock',!!first);
+  $('welcome').hidden=false;
+  return new Promise(function(res){wRes=res});
+}
+function closeWelcome(){$('welcome').hidden=true;var r=wRes;wRes=null;if(r)r()}
+function linkData(t){
+  t=String(t||'').trim();
+  var m=t.match(/#j=([A-Za-z0-9_-]+)/)||t.match(/^([A-Za-z0-9_-]{60,})$/);
+  if(!m)return null;
+  try{var b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+    var o=JSON.parse(decodeURIComponent(escape(atob(b))));
+    if(o&&o.id&&o.cfg&&['tl','pl','df'].indexOf(o.cfg.netRole)>=0)return o;
+  }catch(e){}
+  return null;
+}
+function wImport(){
+  var o=linkData($('wLink').value);
+  if(!o){$('wErr').textContent=$('wLink').value.trim()?'Questo non è un link di partita valido: copia tutto il link ricevuto dal Game Master.':'Incolla prima il link ricevuto.';return}
+  try{localStorage.setItem('jam_imp',JSON.stringify(o))}catch(e){$('wErr').textContent='Memoria del browser non disponibile.';return}
+  location.reload();
+}
+$('wGo').addEventListener('click',wImport);
+$('wPaste').addEventListener('click',function(){
+  try{navigator.clipboard.readText().then(function(t){$('wLink').value=t;if(linkData(t))wImport();else $('wErr').textContent='Negli appunti non c\'è un link di partita valido.'},function(){$('wErr').textContent='Non posso leggere gli appunti: tieni premuto nel riquadro e scegli Incolla.'})}
+  catch(e){$('wErr').textContent='Tieni premuto nel riquadro e scegli Incolla.'}
+});
+$('wLink').addEventListener('input',function(){$('wErr').textContent='';if(linkData(this.value))wImport()});
+$('wFile').addEventListener('click',impPick);
+$('wGm').addEventListener('click',closeWelcome);
 function boot(){
   var r=role();
   if(r==='gm'){
     if(!(cfg.pins&&cfg.pins.gm)){
-      setupPin('gm','PIN Game Master','Scegli 4 cifre: dà accesso a tutto. Poi ripetile.',true).then(function(){
-        return setupPin('tl','PIN Team Leader','Scegli 4 cifre per il Team Leader: avvia e abortisce, senza impostazioni.',true);
+      openWelcome(true).then(function(){
+        return setupPin('gm','PIN Game Master','Scegli 4 cifre: dà accesso a tutto. Poi ripetile.',true);
+      }).then(function(){
+        return setupPin('tl','PIN Team Leader','Scegli 4 cifre per il Team Leader: avvia la missione e mette in pausa, senza impostazioni.',true);
       });
       return;
     }
@@ -5186,7 +5239,7 @@ $('sc-code').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preven
 
 /* importazione file di partita (per l'app messa online) */
 function impPick(){$('impFile').value='';$('impFile').click()}
-$('bImport').addEventListener('click',impPick);
+$('bImport').addEventListener('click',function(){openWelcome(false)});
 $('mImp').addEventListener('click',impPick);
 $('impFile').addEventListener('change',function(){
   var f=this.files&&this.files[0];if(!f)return;
