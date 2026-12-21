@@ -3382,9 +3382,11 @@ function gesture(e){
   if(!awakeOk()||!awakeNeeded)keepAwake();
   /* lo schermo intero consuma il permesso del tocco: niente fullscreen sui tasti che aprono la scelta di un file */
   var tg=e&&e.target&&e.target.closest?e.target.closest('#mImp,#bImport,#bUnimport,input[type=file],#bPackTl,#bPackPl,#bPackDf,#shPng,#shShare,#expSave,#expShare,#bLinkTl,#bLinkPl,#bLinkDf,#bLinkShare'):null;
-  if(!tg)tryFs();
-  if(nfc.state==='off'&&!nfc.tried){nfc.tried=true;startNfc()}
-  else if((nfc.state==='blocked'||nfc.state==='error')&&running()&&Date.now()-nfc.lastTry>4000)startNfc();
+  /* prima l'NFC (il permesso va chiesto dentro il tocco), poi lo schermo intero */
+  var nf=false;
+  if(nfc.state==='off'&&!nfc.tried){nfc.tried=true;nf=true;startNfc()}
+  else if((nfc.state==='blocked'||nfc.state==='error')&&Date.now()-nfc.lastTry>2000){nf=true;startNfc()}
+  if(!tg&&!nf)tryFs();
 }
 document.addEventListener('click',gesture,true);
 document.addEventListener('keydown',gesture,true);
@@ -3414,7 +3416,7 @@ function textFrom(msg){
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 function nfcWhy(nm){
   var m;
-  if(nm==='NotAllowedError')m=inFrame?'NFC NEGATO: permesso rifiutato oppure pagina in riquadro isolato. Apri il file HTML direttamente in Chrome.':'NFC NEGATO: concedi il permesso NFC a Chrome e tocca la scritta NFC.';
+  if(nm==='NotAllowedError')m=inFrame?'NFC NEGATO: permesso rifiutato oppure pagina in riquadro isolato. Apri il file HTML direttamente in Chrome.':'NFC NEGATO: tocca la scritta NFC e consenti. Se non chiede nulla: Chrome > Impostazioni > Impostazioni sito > Dispositivi NFC e consenti questo sito.';
   else if(nm==='NotSupportedError')m='NFC SPENTO: accendilo dalle impostazioni di Android.';
   else if(nm==='SecurityError')m='NFC BLOCCATO: la pagina è in un riquadro isolato. Apri il file HTML direttamente in Chrome.';
   else m='NFC ERRORE ('+nm+').';
@@ -3450,7 +3452,7 @@ function startNfc(){
   });
 }
 $('nfcChip').addEventListener('click',function(){
-  if(M&&(M.phase==='jammers')&&(nfc.state==='blocked'||nfc.state==='error'))startNfc();
+  if(Date.now()-nfc.lastTry>500&&nfc.state!=='on'&&nfc.state!=='unsupported')startNfc();
 });
 
 /* ---------- logica di gioco ---------- */
